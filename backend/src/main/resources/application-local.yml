@@ -1,0 +1,6 @@
+fund:
+  transport: local
+
+logging:
+  level:
+    com.fund.dashboard: INFO

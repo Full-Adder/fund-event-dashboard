@@ -1,0 +1,13 @@
+apiVersion: 1
+# Grafana 数据源自动配置：指向 Compose 网络内的 Prometheus
+datasources:
+  - name: Prometheus
+    uid: fund-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      httpMethod: POST

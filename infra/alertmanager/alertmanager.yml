@@ -1,0 +1,55 @@
+# 基金事件看板 · Alertmanager 配置示例（本地/测试）
+# 默认接收器为占位 webhook；请替换为真实告警网关或启用下方 email 示例。
+# 生产环境不要把真实凭据写进仓库：使用 Secret 挂载或环境变量注入。
+global:
+  resolve_timeout: 5m
+  # 邮件示例（如需启用，取消注释并在 receivers 中配置 email-placeholder）：
+  # smtp_smarthost: 'smtp.example.com:587'
+  # smtp_from: 'fund-alerts@example.com'
+  # smtp_auth_username: 'fund-alerts@example.com'
+  # smtp_auth_password_file: '/etc/alertmanager/secrets/smtp_password'
+  # smtp_require_tls: true
+
+route:
+  receiver: placeholder-webhook
+  group_by: ['alertname', 'severity', 'type']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: placeholder-webhook
+      group_wait: 10s
+      repeat_interval: 1h
+      continue: false
+    # - matchers:
+    #     - severity="warning"
+    #   receiver: email-placeholder
+    #   repeat_interval: 4h
+
+inhibit_rules:
+  # 后端整体不可达时，抑制由它派生的 5xx/延迟/处理失败告警，减少噪声
+  - source_matchers:
+      - alertname="BackendDown"
+    target_matchers:
+      - alertname=~"BackendHttp5xxRateHigh|DashboardReadLatencyHigh|ProcessingRefreshErrors"
+    equal: ['job']
+
+receivers:
+  - name: placeholder-webhook
+    webhook_configs:
+      # 占位 URL：请替换为实际告警接收网关（如内部告警平台/IM 机器人转发服务），并确认容器可达。
+      - url: 'http://host.docker.internal:5001/fund-alerts'
+        send_resolved: true
+        max_alerts: 0
+
+  # 邮件占位示例：启用前取消注释，并在 route 中把 receiver 指向 email-placeholder。
+  # - name: email-placeholder
+  #   email_configs:
+  #     - to: 'ops@example.com'
+  #       send_resolved: true
+  #       # auth_password_file 指向挂载到 /etc/alertmanager/secrets/ 的只读密钥文件
+  #       auth_password_file: '/etc/alertmanager/secrets/smtp_password'
+  #       headers:
+  #         Subject: '[fund-dashboard] {{ .Status | toUpper }} {{ .CommonLabels.alertname }}'

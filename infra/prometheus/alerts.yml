@@ -1,0 +1,76 @@
+# 基金事件看板 · Prometheus 告警规则示例
+# 指标名与后端实际暴露保持一致（已验证 /actuator/prometheus）：
+#   up{job}、http_server_requests_seconds_count/sum{uri,status,method,outcome}、
+#   fund_ingest_events_total{type,result}、fund_processing_refresh_total{type,result}。
+# 阈值均为起点示例，请按压测与线上基线调整。
+groups:
+  - name: fund-dashboard-availability
+    rules:
+      - alert: BackendDown
+        expr: up{job="fund-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: fund-dashboard
+        annotations:
+          summary: "后端实例不可达（{{ $labels.instance }}）"
+          description: "Prometheus 无法抓取 {{ $labels.instance }} 的 /actuator/prometheus，已持续 1 分钟。检查后端进程、端口、网络与 /actuator/health。"
+          runbook: "docs/ops/故障处置.md"
+
+      - alert: BackendHttp5xxRateHigh
+        expr: |
+          sum by (job) (rate(http_server_requests_seconds_count{job="fund-backend",status=~"5.."}[5m]))
+          /
+          sum by (job) (rate(http_server_requests_seconds_count{job="fund-backend"}[5m]))
+          > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          service: fund-dashboard
+        annotations:
+          summary: "后端 HTTP 5xx 比例超过 1%"
+          description: "最近 5 分钟 5xx 响应占比超过 1%（阈值 0.01），持续 5 分钟。检查 MySQL/Redis/Kafka 依赖与后端日志（X-Request-Id/X-Trace-Id 可关联）。"
+          runbook: "docs/ops/故障处置.md"
+
+      - alert: DashboardReadLatencyHigh
+        expr: |
+          sum by (job) (rate(http_server_requests_seconds_sum{job="fund-backend",uri="/api/v1/dashboard/{userId}/getKanBan"}[5m]))
+          /
+          sum by (job) (rate(http_server_requests_seconds_count{job="fund-backend",uri="/api/v1/dashboard/{userId}/getKanBan"}[5m]))
+          > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: fund-dashboard
+        annotations:
+          summary: "看板查询平均耗时超过 50ms"
+          description: "注意：当前后端指标为 summary 类型（无 histogram bucket），本规则按平均耗时判断，非 P99。请结合压测/日志确认；如需 P99 告警需开启 percentiles-histogram 后改为 histogram_quantile。"
+          runbook: "docs/ops/故障处置.md"
+
+  - name: fund-dashboard-data-quality
+    rules:
+      - alert: IngestEventIdConflict
+        expr: |
+          sum by (job, type) (increase(fund_ingest_events_total{job="fund-backend",result="conflict"}[5m]))
+          > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: fund-dashboard
+        annotations:
+          summary: "检测到 eventId 冲突（type={{ $labels.type }}）"
+          description: "同一 eventId 收到不同报文（HTTP 409 EVENT_ID_CONFLICT），首次接收内容已生效。请与上游核对该 eventId 的原始报文与重试逻辑。"
+          runbook: "docs/ops/故障处置.md"
+
+      - alert: ProcessingRefreshErrors
+        expr: |
+          sum by (job, type) (increase(fund_processing_refresh_total{job="fund-backend",result="error"}[5m]))
+          > 0
+        for: 2m
+        labels:
+          severity: warning
+          service: fund-dashboard
+        annotations:
+          summary: "读模型刷新失败（type={{ $labels.type }}）"
+          description: "worker 处理事件后刷新读模型出现 error（有限重试后仍失败会等待对账修复）。检查后端日志与 MySQL/Redis 状态；必要时等待对账任务并查看 reconciliation_diffs。"
+          runbook: "docs/ops/故障处置.md"

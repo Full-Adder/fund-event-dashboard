@@ -1,0 +1,3 @@
+# query 角色只读查询；transport 配置不参与查询链路。
+fund:
+  transport: local

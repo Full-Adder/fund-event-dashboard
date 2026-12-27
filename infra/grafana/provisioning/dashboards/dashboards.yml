@@ -1,0 +1,12 @@
+apiVersion: 1
+# Grafana 仪表盘自动加载：读取挂载到 /var/lib/grafana/dashboards 的 JSON
+providers:
+  - name: fund-dashboard
+    orgId: 1
+    folder: 基金事件看板
+    type: file
+    disableDeletion: true
+    editable: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

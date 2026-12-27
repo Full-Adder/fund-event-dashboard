@@ -1,0 +1,59 @@
+# 基金事件看板 · Prometheus 配置（本地/测试 Compose 使用）
+# 抓取目标默认指向宿主机上的后端 local 单进程（host.docker.internal:8080，容器已配置 extra_hosts）。
+# 多角色部署时，把各角色实例地址追加到同一 job 的 targets（同 job 以 job="fund-backend" 聚合告警）。
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: fund-dashboard-local
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+      timeout: 10s
+      api_version: v2
+
+scrape_configs:
+  - job_name: fund-backend
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      # 默认：宿主机 local 单进程（全部模块，端口 8080）
+      - targets:
+          - host.docker.internal:8080
+        labels:
+          role: local
+      # 多角色部署示例（去掉注释并按实际地址修改）：
+      # - targets:
+      #     - host.docker.internal:8081   # ingest
+      #     - host.docker.internal:8083   # ingest 第二实例
+      #   labels:
+      #     role: ingest
+      # - targets:
+      #     - host.docker.internal:8082   # query
+      #   labels:
+      #     role: query
+      # - targets:
+      #     - host.docker.internal:8084   # worker（仅内网暴露健康检查/指标）
+      #   labels:
+      #     role: worker
+
+  # Prometheus 自身监控（可选，便于确认 Prometheus 存活）
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+
+# 说明：
+# - 后端指标名（与代码实际暴露一致）：fund_ingest_events_total{type,result}、fund_processing_refresh_total{type,result}、
+#   http_server_requests_seconds_{count,sum,max}、jvm_*、hikaricp_*、process_*、up{job}。
+# - 当前后端 http_server_requests_seconds 为 summary 类型（无 _bucket），因此告警/看板使用平均耗时；
+#   如需 P99，请在部署环境开启 management.metrics.distribution.percentiles-histogram.http.server.requests=true
+#   （或 percentiles）后再使用 histogram_quantile。
+# - 若后端不在宿主机或端口不是 8080（例如仅容器网络内可达），请把 targets 改为对应主机名:端口。

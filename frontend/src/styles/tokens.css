@@ -1,0 +1,248 @@
+/*
+ * 设计令牌（日间 / 夜晚两套主题）。
+ * 约定：组件内不写死颜色，一律引用这里的变量；夜晚主题只覆盖变量，不改布局。
+ * 取值与已确认原型 v1.1 对齐。
+ */
+:root {
+  color-scheme: light;
+
+  /* 字体 */
+  --mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  /* 基础色板 */
+  --bg: #f1f4fa;
+  --card: #ffffff;
+  --ink: #19233a;
+  --muted: #5d6a84;
+  --faint: #8e99ae;
+  --line: #e7ecf4;
+  --navy: #163d6b;
+  --navy-2: #1e5488;
+  --shadow: 0 12px 32px rgba(20, 44, 80, 0.08), 0 2px 6px rgba(20, 44, 80, 0.04);
+  --bg-glow-1: rgba(188, 212, 245, 0.62);
+  --bg-glow-2: rgba(226, 222, 250, 0.6);
+  --bg-glow-3: rgba(210, 229, 244, 0.55);
+  --focus-ring: #2a69a8;
+  --code-bg: #edf2f9;
+  --code-color: #34476a;
+
+  /* 品牌与顶部栏 */
+  --appbar-bg: rgba(255, 255, 255, 0.92);
+  --appbar-border: rgba(255, 255, 255, 0.85);
+  --brand-mark-bg: linear-gradient(140deg, #173f6d, #2e6aa6);
+  --brand-mark-color: #ffffff;
+  --brand-mark-shadow: 0 6px 14px rgba(23, 63, 109, 0.25);
+  --chip-bg: #eef3fa;
+  --chip-border: #e1e9f4;
+  --chip-color: #3c4a66;
+  --icon-btn-bg: #f7f9fc;
+  --icon-btn-border: #e1e9f4;
+  --icon-btn-color: #2a4a75;
+  --icon-btn-hover-bg: #eaf1fb;
+  --icon-btn-hover-border: #cfdcec;
+
+  /* 汇总卡：深蓝渐变，日夜一致 */
+  --hero-bg: linear-gradient(135deg, #0d2a4e 0%, #16497c 55%, #1f6a9e 100%);
+  --hero-color: #ffffff;
+  --hero-shadow: 0 18px 40px rgba(15, 43, 82, 0.22);
+  --hero-kicker-color: rgba(255, 255, 255, 0.76);
+  --hero-kicker-dot: #f2c56b;
+  --hero-ccy-color: rgba(255, 255, 255, 0.72);
+  --hero-ccy-border: rgba(255, 255, 255, 0.14);
+  --hero-ccy-bg: rgba(255, 255, 255, 0.1);
+  --hero-cny-color: rgba(255, 255, 255, 0.84);
+  --hero-meta-color: rgba(255, 255, 255, 0.68);
+  --hero-meta-strong: rgba(255, 255, 255, 0.92);
+  --hero-glow: radial-gradient(circle, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 68%);
+  --hero-ring: rgba(255, 255, 255, 0.12);
+
+  /* 面板 */
+  --panel-bg: var(--card);
+  --panel-border: rgba(255, 255, 255, 0.85);
+
+  /* 最近订单 */
+  --tag-buy-color: #1c5fa8;
+  --tag-buy-bg: #e9f2ff;
+  --tag-sell-color: #a15c0f;
+  --tag-sell-bg: #fff3df;
+  --order-id-color: #4b5872;
+  --order-amount-color: #33425f;
+  --status-info-color: #1f5fa8;
+  --status-info-bg: #eaf2ff;
+  --status-success-color: #0f8057;
+  --status-success-bg: #e7f6ef;
+  --status-muted-color: #647089;
+  --status-muted-bg: #eef1f6;
+  --status-danger-color: #b93a33;
+  --status-danger-bg: #fdecea;
+  --status-warn-color: #a36110;
+  --status-warn-bg: #fff3de;
+
+  /* 持仓 */
+  --holding-bg: #f8fafd;
+  --holding-border: #e9eef6;
+  --product-code-color: #20304d;
+  --metrics-border: #e1e7f1;
+  --metric-color: #2c3a55;
+  --metric-missing-color: #7b879c;
+  --nonav-flag-color: #9a6414;
+  --nonav-flag-bg: #fff3de;
+
+  /* 空状态与反馈 */
+  --empty-icon-bg: #f1f5fb;
+  --empty-icon-color: #8b9ab3;
+  --empty-title-color: #40506c;
+  --feedback-error-bg: #fdecea;
+  --feedback-error-color: #c2413a;
+  --feedback-lock-bg: #fff3de;
+  --feedback-lock-color: #a36110;
+  --feedback-code-bg: #fff3de;
+  --feedback-code-color: #a36110;
+
+  /* 按钮 */
+  --btn-dark-bg: var(--navy);
+  --btn-dark-bg-hover: #1d4f86;
+  --btn-dark-color: #ffffff;
+  --btn-dark-shadow: 0 6px 14px rgba(23, 63, 109, 0.22);
+  --btn-ghost-bg: transparent;
+  --btn-ghost-border: #d9e2ef;
+  --btn-ghost-color: #40506c;
+  --btn-ghost-bg-hover: #eef3fa;
+  --btn-ghost-border-hover: #b8c8de;
+
+  /* 骨架屏 */
+  --skeleton-base: #e8edf6;
+  --skeleton-highlight: #f6f8fc;
+
+  /* 模拟器 / 控制台（仅测试构建） */
+  --badge-color: #556987;
+  --badge-bg: #e7eef9;
+  --badge-border: #d8e3f2;
+  --console-bg: rgba(255, 255, 255, 0.74);
+  --console-border: #c3d1e5;
+  --console-shadow: 0 8px 24px rgba(31, 63, 105, 0.05);
+  --console-title-color: #243b5c;
+  --console-dot: #e0a43a;
+  --console-dot-ring: rgba(224, 164, 58, 0.16);
+  --pill-bg: #ffffff;
+  --pill-border: #d9e2ef;
+  --pill-color: #40506c;
+  --pill-hover-border: #b8c8de;
+  --pill-hover-color: #1f3f69;
+  --pill-active-bg: var(--navy);
+  --pill-active-border: var(--navy);
+  --pill-active-color: #ffffff;
+  --pill-active-shadow: 0 6px 14px rgba(23, 63, 109, 0.22);
+  --field-bg: #ffffff;
+  --field-border: #d9e3f0;
+  --field-color: #1c2c48;
+  --field-placeholder: #a4afc2;
+  --field-focus-ring: rgba(42, 105, 168, 0.16);
+  --log-pre-bg: #edf2f9;
+  --log-pre-color: #34476a;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0a111d;
+  --card: #131c2c;
+  --ink: #e8eef8;
+  --muted: #a6b3c8;
+  --faint: #7f8ca4;
+  --line: #253149;
+  --navy: #3b74ac;
+  --navy-2: #4d88c2;
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.28);
+  --bg-glow-1: rgba(42, 92, 150, 0.42);
+  --bg-glow-2: rgba(79, 60, 130, 0.34);
+  --bg-glow-3: rgba(26, 70, 102, 0.4);
+  --focus-ring: #7fb2e8;
+  --code-bg: #1d2a40;
+  --code-color: #c5d5ee;
+
+  --appbar-bg: rgba(19, 28, 44, 0.93);
+  --appbar-border: #243149;
+  --chip-bg: #1a2539;
+  --chip-border: #2b3a53;
+  --chip-color: #c1cfe4;
+  --icon-btn-bg: #172235;
+  --icon-btn-border: #2b3a53;
+  --icon-btn-color: #b6c8e2;
+  --icon-btn-hover-bg: #1f2d44;
+  --icon-btn-hover-border: #3b4d6b;
+
+  --panel-border: #223048;
+
+  --tag-buy-color: #8fc1ff;
+  --tag-buy-bg: rgba(64, 132, 255, 0.18);
+  --tag-sell-color: #f3c27a;
+  --tag-sell-bg: rgba(216, 150, 44, 0.18);
+  --order-id-color: #9fb0ca;
+  --order-amount-color: #d5e0f1;
+  --status-info-color: #8fc1ff;
+  --status-info-bg: rgba(64, 132, 255, 0.18);
+  --status-success-color: #7ee2b8;
+  --status-success-bg: rgba(28, 168, 116, 0.2);
+  --status-muted-color: #a6b1c6;
+  --status-muted-bg: rgba(148, 163, 184, 0.16);
+  --status-danger-color: #ff9d96;
+  --status-danger-bg: rgba(225, 86, 77, 0.2);
+  --status-warn-color: #f3c27a;
+  --status-warn-bg: rgba(216, 150, 44, 0.2);
+
+  --holding-bg: #172232;
+  --holding-border: #25344c;
+  --product-code-color: #dce7f7;
+  --metrics-border: #2a3950;
+  --metric-color: #d3deee;
+  --metric-missing-color: #8d9bb1;
+  --nonav-flag-color: #f3c27a;
+  --nonav-flag-bg: rgba(216, 150, 44, 0.2);
+
+  --empty-icon-bg: #1b2739;
+  --empty-icon-color: #8596b0;
+  --empty-title-color: #c6d3e6;
+  --feedback-error-bg: rgba(225, 86, 77, 0.2);
+  --feedback-error-color: #ff9d96;
+  --feedback-lock-bg: rgba(216, 150, 44, 0.2);
+  --feedback-lock-color: #f3c27a;
+  --feedback-code-bg: rgba(216, 150, 44, 0.2);
+  --feedback-code-color: #f3c27a;
+
+  --btn-dark-bg: #2f6fb0;
+  --btn-dark-bg-hover: #3b80c4;
+  --btn-dark-color: #ffffff;
+  --btn-dark-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  --btn-ghost-border: #2b3a53;
+  --btn-ghost-color: #b9c7dc;
+  --btn-ghost-bg-hover: #1a2539;
+  --btn-ghost-border-hover: #445a7a;
+
+  --skeleton-base: #1b2638;
+  --skeleton-highlight: #26354c;
+
+  --badge-color: #a8b9d2;
+  --badge-bg: #182337;
+  --badge-border: #2a3a54;
+  --console-bg: rgba(19, 28, 44, 0.78);
+  --console-border: #33486a;
+  --console-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --console-title-color: #cad9ef;
+  --pill-bg: #172235;
+  --pill-border: #2b3a53;
+  --pill-color: #b9c7dc;
+  --pill-hover-border: #445a7a;
+  --pill-hover-color: #e3edfb;
+  --pill-active-bg: #3b74ac;
+  --pill-active-border: #3b74ac;
+  --pill-active-color: #ffffff;
+  --field-bg: #0f1727;
+  --field-border: #2b3a53;
+  --field-color: #e6eef9;
+  --field-placeholder: #67778f;
+  --field-focus-ring: rgba(127, 178, 232, 0.2);
+  --log-pre-bg: #0f1727;
+  --log-pre-color: #c5d5ee;
+}

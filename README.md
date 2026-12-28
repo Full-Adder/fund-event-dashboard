@@ -4,6 +4,20 @@
 
 > 本期（按需求 C-05）**不做鉴权**，上线前需由网关完成登录态、限流与 `userId` 归属校验；详见[已知限制与后续](#已知限制与后续)。
 
+> **延伸阅读**：[架构设计与流程图](docs/架构设计与流程图.md)（整体架构、数据模型、数据流、读写流程、状态机、部署拓扑） · [面试题与参考答案](docs/面试题与参考答案.md)（围绕本项目的完整面试题） · [交付测试报告](docs/交付测试报告.md)（实测结果、覆盖率与未验证项）
+
+## 界面预览
+
+<p align="center">
+  <img src="docs/screenshots/e2e-dashboard-light.png" alt="看板 · 日间模式" width="49%" />
+  <img src="docs/screenshots/e2e-dashboard-dark.png" alt="看板 · 夜晚模式" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/e2e-dashboard-mobile-dark.png" alt="看板 · 移动端夜晚模式" width="24%" />
+</p>
+
+> 以上截图由 `scripts/verify/e2e-dashboard.mjs` 在真实前后端（Vite 5173 + 后端 8080）上用 Playwright + Chrome 自动生成；模拟页截图见 [docs/screenshots/e2e-simulator.png](docs/screenshots/e2e-simulator.png)。
+
 ## 核心能力
 
 - **事件接入与幂等**：三个接入接口（订单状态 / 份额变动 / 净值）；`eventId` 全局唯一，重复同报文返回 HTTP 200 `duplicate=true`，同 `eventId` 不同报文返回 HTTP 409 `EVENT_ID_CONFLICT`；参数非法返回 400 `INVALID_PARAM` / `UNSUPPORTED_VALUE`。
@@ -17,6 +31,8 @@
 ## 架构概览
 
 完整设计见 [docs/design/02.整体架构设计.md](docs/design/02.整体架构设计.md)（另见 [01 功能模块梳理](docs/design/01.功能模块梳理.md)、[03 数据库设计](docs/design/03.数据库设计.md)、[04 API 接口设计](docs/design/04.API接口设计.md)、[05 设计方案评审结果](docs/design/05.设计方案评审结果.md)）。
+
+> 更直观的 Mermaid 架构图、数据流图、读写时序图、状态机与部署拓扑见 **[架构设计与流程图](docs/架构设计与流程图.md)**。
 
 ```text
 上游（订单系统 / 估值 / 行情）
@@ -101,6 +117,10 @@ Kafka 模式也可用 `local` Profile 单进程演示（`--fund.transport=kafka`
 ├── docs/
 │   ├── 基金事件看板-需求文档.md
 │   ├── design/                       # 01–05 设计文档
+│   ├── 架构设计与流程图.md            # Mermaid：架构 / 数据流 / 读写流程 / 状态机 / 部署
+│   ├── 面试题与参考答案.md            # 围绕本项目的面试题与答案
+│   ├── 交付测试报告.md                # 测试结果、覆盖率、未验证项、复现命令
+│   ├── screenshots/                  # 浏览器 E2E 截图
 │   ├── ops/                          # 部署与上线检查清单、故障处置
 │   └── rules/                        # 阶段/领域规则
 ├── prototype/                        # 已确认原型
@@ -382,6 +402,34 @@ docker build -f infra/docker/frontend.Dockerfile -t fund-frontend:local .
 - **阈值监控**：份额卖出挂起或订单状态等待超过阈值（默认 300s，`sys_configs` 可配）时输出 `ALERT ...` 日志，可结合日志告警；详情与处置见 [docs/ops/故障处置.md](docs/ops/故障处置.md)。
 - **部署上线**：按 [docs/ops/部署与上线检查清单.md](docs/ops/部署与上线检查清单.md) 逐项确认（角色、Kafka、网关、鉴权、指标、压测、回滚与演练）。
 
+## 常见问题（FAQ）
+
+**Q：打开 `/` 后看到的是空看板？**
+A：`/` 会重定向到 `/dashboard/u_10001`。本地库被重置后该用户可能没有数据；用 `bash scripts/simulator/simulate.sh normal-buy` 或前端 `/simulator` 页面的「正常买入流程」发一组事件（默认 `userId=u_10001`），约 1 秒后刷新即可看到订单、持仓与合计金额。
+
+**Q：事件接入返回 HTTP 200，但看板没有立刻变化？**
+A：接入成功只代表事件已落库（`event_logs` + Outbox）并回执，读模型是异步刷新的，正常情况下 0.5–1 秒可见；刚启动 Kafka 模式时首次消费组 rebalance 约需 20 秒，期间看板尚未更新。
+
+**Q：乱序、重复、延迟或缺失事件会不会导致数据错误？**
+A：不会出现负份额、旧净值覆盖新值或状态误跳：份额与订单均按 `(eventTime, eventId)` 排序做确定性重放，卖出份额不足先挂起、状态缺口进入等待；重复事件被 `eventId` 幂等吸收；缺失事件到达后按 key 重放自动收敛。上游对账/自动回补（C-01）不在本期范围。
+
+**Q：生产上线前还需要做什么？**
+A：按 [部署与上线检查清单](docs/ops/部署与上线检查清单.md) 补验 Docker Compose / Nginx / k6 压测与多角色部署，接入网关鉴权与 `userId` 归属校验（C-05），并确认容灾目标（A-05）。当前实测范围见 [交付测试报告](docs/交付测试报告.md) §5。
+
+**Q：为什么仓库里没有 `.local/`、`node_modules/`、`target/`？**
+A：这些是本地环境、依赖与构建产物，已在 `.gitignore` 中排除；`.local/env.sh` 含本机数据库凭据，不随仓库分发。按[本地快速开始](#本地快速开始)自行准备环境即可。
+
+## 开发过程（devflow + DSH）
+
+本项目按 `devflow` 阶段门禁流程推进，每个阶段有对应规则与产出，并通过门禁校验后才进入下一阶段：
+
+`需求分析 → 原型 → 功能模块梳理 → 技术选型与整体架构 → 数据库设计 → API 设计 → 整体评审与定稿 → 开发实现与测试`
+
+- 阶段规则与约束见 [AGENTS.md](AGENTS.md)、[docs/rules/](docs/rules/)；各阶段产出见 [docs/design/](docs/design/)。
+- 开发阶段由 DSH（DeepSeek Harness）驱动：前端、设计文档、基础设施与运行文档等由子 agent 并行完成，主 agent 负责架构/数据库/后端实现与测试、Kafka 链路验证、浏览器 E2E、覆盖率补强与最终复核。
+- 开发过程中发现并修复的真实问题：`ingest` 角色误装配 Kafka 消费者（补充 `@Profile({"local", "worker"})`）、空看板快照不应写缓存、schema 注释与分区键口径不一致、集成测试竞态；详见 [交付测试报告](docs/交付测试报告.md) §9 与 [评审结果 §10](docs/design/05.设计方案评审结果.md)。
+- 代码分支 `feature/fund-dashboard`；提交遵循 `type(scope): subject`。
+
 ## 已知限制与后续
 
 1. **鉴权本期不做（C-05）**：任何知道 `userId` 的人可直接查询看板；后端 `WebConfig` 当前对 `/api/**` 放开 `allowedOriginPatterns("*")`。上线前须由网关完成登录态、限流、`userId` 归属校验并收紧 CORS。
@@ -396,9 +444,17 @@ docker build -f infra/docker/frontend.Dockerfile -t fund-frontend:local .
 
 - 需求：[docs/基金事件看板-需求文档.md](docs/基金事件看板-需求文档.md)
 - 设计：[01 功能模块梳理](docs/design/01.功能模块梳理.md) · [02 整体架构设计](docs/design/02.整体架构设计.md) · [03 数据库设计](docs/design/03.数据库设计.md) · [04 API 接口设计](docs/design/04.API接口设计.md) · [05 设计方案评审结果](docs/design/05.设计方案评审结果.md)
+- 架构与流程：[架构设计与流程图](docs/架构设计与流程图.md)（Mermaid 图：整体架构、ER 模型、数据流、写/读时序、状态机、部署拓扑）
+- 面试：[面试题与参考答案](docs/面试题与参考答案.md)
 - 测试：[交付测试报告](docs/交付测试报告.md)（最终结果、覆盖率、未验证项与复现命令）
 - 运维：[部署与上线检查清单](docs/ops/部署与上线检查清单.md) · [故障处置](docs/ops/故障处置.md)
 - 开发规则：[AGENTS.md](AGENTS.md)（阶段与领域规则在 `docs/rules/`，按需加载）
 - 工具说明：[模拟器](scripts/simulator/README.md) · [压测](scripts/loadtest/README.md) · [Kafka topic](infra/kafka/README.md) · [infra 环境变量示例](infra/.env.example)
 - 数据库脚本：[scripts/sql/schema.sql](scripts/sql/schema.sql)（与 `backend/src/main/resources/db/migration/V1__init.sql` 同源）
 - 原型：`prototype/`（已确认原型视觉基线）
+
+---
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+
+> 项目按 devflow 阶段门禁流程完成，README、架构图与面试题文档由 DSH 辅助整理。
